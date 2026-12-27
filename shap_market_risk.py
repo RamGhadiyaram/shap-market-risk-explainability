@@ -35,19 +35,21 @@ idx = 0
 print("Base value:", round(base, 2))
 print("Instance prediction:", round(float(model.predict(X_test.iloc[[idx]])[0]), 2))
 
-row = X_test.iloc[idx].copy()
-row["volatility"] = round(row["volatility"], 1)
-row["trading_volume"] = int(round(row["trading_volume"], -3))
-row["interest_rates"] = round(row["interest_rates"], 2)
-row["sector_performance"] = round(row["sector_performance"], 3)
+r = X_test.iloc[idx]
+labels = [f"{r['volatility']:.1f}", f"{int(round(r['trading_volume'], -3)):,}",
+          f"{r['interest_rates']:.2f}", f"{r['sector_performance']:.3f}"]
 
-shap.force_plot(base, sv.values[idx, :], row, feature_names=list(X.columns),
-                matplotlib=True, show=False)
-plt.savefig("figures/fig1_force_plot.png", dpi=300, bbox_inches="tight")
-plt.close()
+fx = base + float(sv.values[idx].sum())
+shap.force_plot(base, sv.values[idx, :], np.array(labels, dtype=object), feature_names=list(X.columns),
+                matplotlib=True, show=False, figsize=(15, 3.3), text_rotation=30)
+fig = plt.gcf(); ax = plt.gca()
+# drop axis ticks that would collide with the f(x) and base value annotations
+ax.set_xticks([t for t in ax.get_xticks() if abs(t - fx) > 2.2 and abs(t - base) > 2.2])
+fig.savefig("figures/fig1_force_plot.png", dpi=300, bbox_inches="tight", facecolor="white")
+plt.close(fig)
 
-plt.figure()
-shap.summary_plot(sv, X_test, feature_names=list(X.columns), show=False)
+plt.rcParams.update({"font.size": 9})
+shap.summary_plot(sv, X_test, feature_names=list(X.columns), show=False, plot_size=(5.6, 2.9))
 plt.tight_layout()
-plt.savefig("figures/fig2_summary_plot.png", dpi=300, bbox_inches="tight")
+plt.savefig("figures/fig2_summary_plot.png", dpi=300, bbox_inches="tight", facecolor="white")
 plt.close()
